@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber-Escape 2D — Sitio Interactivo del Proyecto</title>
+  <meta name="description" content="Sitio web interactivo de Cyber-Escape 2D (v2.0): arquitectura UX/UI, demo HTML5, galería evolutiva, blog de proceso y sustentación en inglés." />
+  <style>
+    :root {
+      --bg: #070712;
+      --bg-elev: #101126;
+      --surface: rgba(18, 20, 44, 0.88);
+      --border: rgba(0, 243, 255, 0.24);
+      --text: #eef2ff;
+      --muted: #a6b0d6;
+      --cyan: #00f3ff;
+      --magenta: #ff2a7a;
+      --gold: #ffd166;
+      --green: #00ff87;
+      --radius: 14px;
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(0, 243, 255, 0.12), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(255, 42, 122, 0.13), transparent 40%),
+        linear-gradient(180deg, #09091a 0%, #070712 55%, #0b0a1f 100%);
+    }
+
+    .mono { font-family: ui-monospace, "Cascadia Mono", "Courier New", monospace; }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    :focus-visible {
+      outline: 2.5px solid var(--gold);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      background: var(--gold);
+      color: #090914;
+      font-weight: 700;
+      padding: 8px 14px;
+      z-index: 999;
+    }
+    .skip-link:focus { left: 12px; }
+
+    /* Navegación fija (4 accesos directos) */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 7, 18, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .brand:hover { text-decoration: none; }
+
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    nav a {
+      display: inline-block;
+      padding: 8px 13px;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    nav a:hover, nav a.active {
+      background: rgba(0, 243, 255, 0.14);
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .menu-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    main {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    section { padding: 48px 0; }
+    section + section { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+    /* Hero por encima del pliegue */
+    .hero {
+      padding-top: 24px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.4vw, 3.35rem);
+      line-height: 1.08;
+      margin-bottom: 16px;
+      color: #ffffff;
+    }
+
+    h1 span { color: var(--cyan); text-shadow: 0 0 22px rgba(0, 243, 255, 0.35); }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 58ch;
+      margin-bottom: 24px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); text-decoration: none; }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #060812;
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.32);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 42, 122, 0.14);
+      color: #ffd6e6;
+      border-color: rgba(255, 42, 122, 0.55);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      background: rgba(7, 7, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.25rem;
+      color: var(--cyan);
+    }
+
+    .stat span { font-size: 0.84rem; color: var(--muted); }
+
+    h2 {
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .section-intro {
+      color: var(--muted);
+      max-width: 68ch;
+      margin-bottom: 26px;
+    }
+
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+
+    .card p, .card li { color: var(--muted); font-size: 0.95rem; }
+    .card ul { padding-left: 18px; margin-top: 8px; }
+    .card li + li { margin-top: 5px; }
+
+    /* Fases cromáticas */
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .phase-pill {
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top-width: 4px;
+    }
+
+    .phase-pill strong { display: block; font-size: 0.9rem; margin-bottom: 4px; }
+    .phase-pill span { font-size: 0.84rem; color: var(--muted); }
+
+    /* Galería con visor modal (Lightbox) */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .shot-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      color: inherit;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .shot-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+    }
+
+    .shot-media {
+      aspect-ratio: 16 / 9;
+      background: #0d0d22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .shot-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .shot-fallback {
+      display: none;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .shot-media.missing img { display: none; }
+    .shot-media.missing .shot-fallback { display: block; }
+
+    .shot-body { padding: 14px 16px 16px; }
+    .shot-tag {
+      font-size: 0.76rem;
+      color: var(--gold);
+      font-weight: 700;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .shot-body h3 { font-size: 1rem; margin-bottom: 4px; color: #fff; }
+    .shot-body p { font-size: 0.88rem; color: var(--muted); }
+
+    /* Blog de proceso con filtros */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 28px 0 16px;
+    }
+
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: rgba(0, 243, 255, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .post[hidden] { display: none; }
+
+    /* Bloque de video en inglés */
+    .video-box {
+      margin-top: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #05050c;
+    }
+
+    /* Equipo */
+    .team-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--cyan), var(--magenta));
+      color: #060711;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.35rem;
+    }
+
+    /* Lightbox */
+    dialog {
+      margin: auto;
+      max-width: min(920px, 94vw);
+      width: 100%;
+      background: #0d0e22;
+      color: var(--text);
+      border: 1.5px solid var(--cyan);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+
+    dialog::backdrop { background: rgba(4, 4, 12, 0.82); }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    dialog img {
+      width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #070712;
+      margin-bottom: 10px;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 26px 20px 42px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Animación de entrada */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .btn, .shot-btn { transition: none; }
+    }
+
+    @media (max-width: 860px) {
+      .hero, .video-box, .cards-3, .cards-2, .gallery-grid, .phases {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .menu-btn { display: inline-block; }
+      nav ul {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        background: rgba(7, 7, 18, 0.98);
+        border-bottom: 1px solid var(--border);
+        padding: 12px 20px 18px;
+      }
+      nav ul.open { display: flex; }
+      .team-card { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#inicio">Saltar al contenido principal</a>
+
+  <header>
+    <div class="nav-wrap">
+      <a class="brand mono" href="#inicio">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>CYBER-ESCAPE 2D</span>
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-principal" id="menuBtn">
+        Menú
+      </button>
+      <nav aria-label="Navegación principal">
+        <ul id="menu-principal">
+          <li><a href="#inicio" class="active">Inicio</a></li>
+          <li><a href="#juego">El juego</a></li>
+          <li><a href="#galeria">Galería y proceso</a></li>
+          <li><a href="#equipo">Equipo</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="inicio" class="hero">
+      <div>
+        <span class="kicker mono">DISEÑO INTERACTIVO · UNAD · V2.0</span>
+        <h1>Esquiva a pulso. <span>Sube de fase</span> cada 500 puntos.</h1>
+        <p class="lead">
+          <em>Cyber-Escape 2D</em> es un <em>endless runner</em> de desplazamiento lateral creado en HTML5 Canvas.
+          El personaje mantiene su eje horizontal mientras el escenario acelera y cambia de atmósfera según tu puntaje.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="CyberEscape_v2.html" target="_blank" rel="noopener">Jugar demo v2.0</a>
+          <a class="btn btn-secondary" href="CyberEscape_v2.html" download="CyberEscape_v2.html">Descargar HTML5</a>
+          <a class="btn btn-ghost" href="#galeria">Ver evolución UX/UI</a>
+        </div>
+      </div>
+
+      <aside class="hero-card" aria-label="Resumen técnico del prototipo">
+        <div class="mono" style="color: var(--cyan); font-weight: 700;">TELEMETRÍA DEL PROTOTIPO</div>
+        <p style="color: var(--muted); font-size: 0.92rem; margin-top: 6px;">
+          Iterado tras evaluación heurística (5 criterios) y pruebas con 5 usuarios externos.
+        </p>
+        <div class="stat-grid">
+          <div class="stat">
+            <strong class="mono">400→900</strong>
+            <span>px/s de velocidad</span>
+          </div>
+          <div class="stat">
+            <strong class="mono">+50 pts</strong>
+            <span>por orbe dorado</span>
+          </div>
+          <div class="stat">
+            <strong class="mono">100%</strong>
+            <span>éxito en pruebas</span>
+          </div>
+          <div class="stat">
+            <strong class="mono">4.8 / 5</strong>
+            <span>satisfacción media</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="juego" class="reveal">
+      <h2>El juego</h2>
+      <p class="section-intro">
+        Un solo verbo central —saltar— con margen aéreo para corregir errores. El mundo corre hacia la izquierda,
+        la velocidad escala sin cortes y el récord persiste en el navegador con <code class="mono">localStorage</code>.
+      </p>
+
+      <div class="cards-3">
+        <article class="card">
+          <h3>Core loop</h3>
+          <p>
+            Leer el obstáculo entrante, decidir entre salto simple o doble salto, arriesgar por un orbe dorado y
+            reiniciar en un toque tras colisionar.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>Controles directos</h3>
+          <ul>
+            <li><strong class="mono">Espacio / W / ↑ / Clic:</strong> salto y doble salto.</li>
+            <li><strong class="mono">M:</strong> silenciar o activar audio sintetizado.</li>
+            <li><strong class="mono">Colisión:</strong> reinicio inmediato sin menús lentos.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Física y justicia visual</h3>
+          <ul>
+            <li>Lienzo de <span class="mono">840 × 420</span> adaptable a pantalla.</li>
+            <li>Gravedad <span class="mono">1650</span> e impulso <span class="mono">-630</span>.</li>
+            <li><em>Hitbox</em> con holgura de <span class="mono">4 px</span> para evitar roces injustos.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="phases" aria-label="Fases cromáticas cada 500 puntos">
+        <div class="phase-pill" style="border-top-color: #00f3ff;">
+          <strong class="mono">FASE 1 · 0+ pts</strong>
+          <span>Cyber-Neon: arranque legible y contraste alto.</span>
+        </div>
+        <div class="phase-pill" style="border-top-color: #ffbe0b;">
+          <strong class="mono">FASE 2 · 500+ pts</strong>
+          <span>Cyber-Crimson: señal ambiental de mayor ritmo.</span>
+        </div>
+        <div class="phase-pill" style="border-top-color: #00ff87;">
+          <strong class="mono">FASE 3 · 1000+ pts</strong>
+          <span>Matrix-Emerald: cambio de atmósfera sin pausa.</span>
+        </div>
+        <div class="phase-pill" style="border-top-color: #f72585;">
+          <strong class="mono">FASE 4 · 1500+ pts</strong>
+          <span>Solar-Overdrive: tramo de alta velocidad.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="galeria" class="reveal">
+      <h2>Galería y proceso</h2>
+      <p class="section-intro">
+        Haz clic en cualquier captura para inspeccionarla en grande. Cada cambio responde a hallazgos de la Fase 2
+        y a la arquitectura UX/UI definida en el mapa mental.
+      </p>
+
+      <div class="gallery-grid">
+        <button
+          class="shot-btn"
+          type="button"
+          data-src="Mejora%201.png"
+          data-title="Mejora 1 — Pantalla de inicio y jerarquía HUD"
+          data-caption="Reemplaza el arranque abrupto de la Fase 2: muestra controles, doble salto, orbes y fases antes del primer clic."
+        >
+          <div class="shot-media">
+            <img src="Mejora%201.png" alt="Pantalla de inicio de Cyber-Escape 2D v2.0 con controles e instrucciones" loading="lazy" />
+            <div class="shot-fallback mono">Sube <strong>Mejora 1.png</strong> a la raíz del repo para ver la captura.</div>
+          </div>
+          <div class="shot-body">
+            <span class="shot-tag mono">MEJORA M4 · USABILIDAD</span>
+            <h3>Pantalla de inicio clara</h3>
+            <p>Controles visibles encima del pliegue antes de iniciar.</p>
+          </div>
+        </button>
+
+        <button
+          class="shot-btn"
+          type="button"
+          data-src="Mejora%202.png"
+          data-title="Mejora 2 — Doble salto y orbes de +50 puntos"
+          data-caption="Introduce riesgo-recompensa en el aire junto con audio sintetizado en Web Audio API."
+        >
+          <div class="shot-media">
+            <img src="Mejora%202.png" alt="Gameplay con orbe dorado y salto sobre obstáculo" loading="lazy" />
+            <div class="shot-fallback mono">Sube <strong>Mejora 2.png</strong> a la raíz del repo para ver la captura.</div>
+          </div>
+          <div class="shot-body">
+            <span class="shot-tag mono">MEJORAS M1 + M3 · INTERACCIÓN</span>
+            <h3>Orbes y doble salto</h3>
+            <p>Más control aéreo y respuesta sonora al puntuar.</p>
+          </div>
+        </button>
+
+        <button
+          class="shot-btn"
+          type="button"
+          data-src="Mejora%203.png"
+          data-title="Mejora 3 — Cambio de fase visual cada 500 puntos"
+          data-caption="Transición suave hacia Cyber-Crimson inspirada en el feedback ambiental de Geometry Dash."
+        >
+          <div class="shot-media">
+            <img src="Mejora%203.png" alt="Transición cromática a Fase 2 Cyber-Crimson tras superar 500 puntos" loading="lazy" />
+            <div class="shot-fallback mono">Sube <strong>Mejora 3.png</strong> a la raíz del repo para ver la captura.</div>
+          </div>
+          <div class="shot-body">
+            <span class="shot-tag mono">MEJORA M2 · PROGRESIÓN</span>
+            <h3>Fases cromáticas</h3>
+            <p>El entorno comunica avance sin cortar el ritmo.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="Filtrar notas del blog de proceso">
+        <button class="filter-btn active" type="button" data-filter="all">Todo el proceso</button>
+        <button class="filter-btn" type="button" data-filter="ux">Evaluación UX</button>
+        <button class="filter-btn" type="button" data-filter="referente">Referente</button>
+        <button class="filter-btn" type="button" data-filter="web">Diseño web</button>
+      </div>
+
+      <div class="cards-3">
+        <article class="card post" data-cat="ux">
+          <span class="shot-tag mono">BLOG · EVALUACIÓN UX</span>
+          <h3>Qué pidieron los 5 usuarios</h3>
+          <p>
+            Aunque todos completaron las tareas, surgieron dos brechas claras: faltaba sonido al saltar o chocar
+            y el fondo único cansaba rápido. Eso fijó el orden de M1 y M2.
+          </p>
+        </article>
+
+        <article class="card post" data-cat="referente">
+          <span class="shot-tag mono">BLOG · REFERENTE</span>
+          <h3>Qué tomé de Geometry Dash</h3>
+          <p>
+            No copié niveles fijos; trasladé tres reglas: confirmación inmediata de entrada, cambio de color como
+            señal de tramo y reinicio casi instantáneo.
+          </p>
+        </article>
+
+        <article class="card post" data-cat="web">
+          <span class="shot-tag mono">BLOG · DISEÑO WEB</span>
+          <h3>Del mapa mental a esta página</h3>
+          <p>
+            Cuatro enlaces arriba reducen búsqueda; tarjetas y visor modal vuelven predecible cada clic; una sola
+            columna en móvil evita zoom forzado.
+          </p>
+        </article>
+      </div>
+
+      <div class="video-box">
+        <div>
+          <video id="pitchVideo" controls preload="metadata" poster="Mejora%201.png">
+            <source id="pitchSource" src="video-ingles.mp4" type="video/mp4" />
+            Tu navegador no reproduce video HTML5 integrado.
+          </video>
+          <p id="videoNote" hidden class="mono" style="margin-top: 8px; color: var(--gold); font-size: 0.82rem;">
+            video-ingles.mp4 no está en el repo; usa «Abrir carpeta en Drive».
+          </p>
+        </div>
+        <div>
+          <span class="shot-tag mono">INTERNACIONALIZACIÓN · TAREA 3</span>
+          <h3 style="margin-bottom: 8px; color: #fff;">Sustentación en inglés (5:00)</h3>
+          <p style="color: var(--muted); font-size: 0.94rem; margin-bottom: 14px;">
+            Recorrido en inglés con subtítulos incrustados sobre evaluación heurística, cambios M1–M4 y demo en vivo.
+            Si el MP4 supera el límite de subida web de GitHub, ábrelo directo en la carpeta de respaldo.
+          </p>
+          <div class="cta-row">
+            <a
+              class="btn btn-secondary"
+              href="https://drive.google.com/drive/folders/1TwRlajHxpmeVJx2N5LMB3DTZUMEjx5XO?usp=drive_link"
+              target="_blank"
+              rel="noopener"
+            >
+              Abrir carpeta en Drive
+            </a>
+            <a class="btn btn-ghost" href="mapa-mental.png" target="_blank" rel="noopener">
+              Ver mapa mental
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="equipo" class="reveal">
+      <h2>Equipo</h2>
+      <p class="section-intro">
+        Desarrollo individual documentado en el curso Diseño Interactivo (código 213030A, grupo 213030A_2204).
+      </p>
+
+      <article class="card team-card">
+        <div class="avatar mono" aria-hidden="true">JC</div>
+        <div>
+          <h3>Juan Esteban Chaves Sosa</h3>
+          <p style="margin-bottom: 10px;">
+            Estudiante de Ingeniería Multimedia · UNAD · Tutor: Andrés Leonardo Durán Vivas.
+          </p>
+          <div class="cards-2">
+            <div>
+              <strong style="color: var(--cyan); font-size: 0.9rem;">Roles asumidos</strong>
+              <ul>
+                <li>Síntesis UX/UI y mapa mental.</li>
+                <li>Programación HTML5 Canvas y Web Audio API.</li>
+              </ul>
+            </div>
+            <div>
+              <strong style="color: var(--gold); font-size: 0.9rem;">Validación y entrega</strong>
+              <ul>
+                <li>Evaluación heurística y registro de pruebas.</li>
+                <li>Maquetación responsiva y publicación web.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    Cyber-Escape 2D · Diseño Interactivo (213030A) · Ingeniería Multimedia, UNAD · 2026
+  </footer>
+
+  <dialog id="lightbox" aria-labelledby="lbTitle">
+    <div class="modal-head">
+      <h3 id="lbTitle">Vista ampliada</h3>
+      <button class="btn btn-ghost" type="button" id="closeLb">Cerrar</button>
+    </div>
+    <img id="lbImg" src="" alt="" />
+    <p id="lbCaption" style="color: var(--muted); font-size: 0.92rem;"></p>
+  </dialog>
+
+  <script>
+    // Menú móvil
+    const menuBtn = document.getElementById('menuBtn');
+    const menuList = document.getElementById('menu-principal');
+    menuBtn.addEventListener('click', () => {
+      const open = menuList.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+    menuList.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        menuList.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // Fallback limpio si una captura aún no se ha subido al repositorio
+    document.querySelectorAll('.shot-media img').forEach((img) => {
+      img.addEventListener('error', () => {
+        img.parentElement.classList.add('missing');
+      });
+    });
+
+    // Visor modal (Lightbox)
+    const lightbox = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbCaption = document.getElementById('lbCaption');
+
+    document.querySelectorAll('.shot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lbImg.src = btn.dataset.src;
+        lbImg.alt = btn.dataset.title;
+        lbTitle.textContent = btn.dataset.title;
+        lbCaption.textContent = btn.dataset.caption;
+        lightbox.showModal();
+      });
+    });
+
+    document.getElementById('closeLb').addEventListener('click', () => lightbox.close());
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) lightbox.close();
+    });
+
+    // Filtro del blog de proceso
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const posts = document.querySelectorAll('.post');
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.filter;
+        posts.forEach((post) => {
+          post.hidden = target !== 'all' && post.dataset.cat !== target;
+        });
+      });
+    });
+
+    // Indicador de sección activa y aparición suave
+    const navLinks = document.querySelectorAll('nav a');
+    const sections = document.querySelectorAll('main section');
+    const navObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          navLinks.forEach((link) => {
+            link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
+          });
+        });
+      },
+      { rootMargin: '-35% 0px -55% 0px' }
+    );
+    sections.forEach((sec) => navObserver.observe(sec));
+
+    const revealEls = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    revealEls.forEach((el) => revealObserver.observe(el));
+
+    // Aviso limpio si video-ingles.mp4 no se subió al repo
+    const pitchSource = document.getElementById('pitchSource');
+    const videoNote = document.getElementById('videoNote');
+    if (pitchSource && videoNote) {
+      pitchSource.addEventListener('error', () => {
+        videoNote.hidden = false;
+      });
+    }
+  </script>
+</body>
+</html>
