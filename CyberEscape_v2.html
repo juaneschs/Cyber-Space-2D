@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber-Escape 2D (v2.0) - Demo Jugable Mejorada</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      background: radial-gradient(circle at center, #111126 0%, #06060e 100%);
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .game-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    canvas {
+      border: 2.5px solid #00f3ff;
+      border-radius: 10px;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.28);
+      max-width: 96vw;
+      height: auto;
+      cursor: pointer;
+      display: block;
+    }
+    .controls-bar {
+      margin-top: 12px;
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 13px;
+      color: #9ba3c7;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .badge strong {
+      color: #00f3ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="game" width="840" height="420"></canvas>
+    <div class="controls-bar">
+      <span class="badge"><strong>[ESPACIO / W / ↑ / CLIC]</strong> Saltar y Doble Salto</span>
+      <span class="badge"><strong>[ORBES]</strong> +50 Puntos Extra</span>
+      <span class="badge"><strong>[M]</strong> Silenciar / Activar Audio</span>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    // =========================================================================
+    // M1: SISTEMA DE AUDIO SINTETIZADO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+    // =========================================================================
+    let audioCtx = null;
+    let isMuted = false;
+
+    function playSound(type) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'jump') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(540, now + 0.12);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'doubleJump') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(840, now + 0.15);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'orb') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.06);
+          osc.frequency.setValueAtTime(1320, now + 0.12);
+          gain.gain.setValueAtTime(0.10, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.20);
+          osc.start(now);
+          osc.stop(now + 0.20);
+        } else if (type === 'phase') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.setValueAtTime(440, now + 0.08);
+          osc.frequency.setValueAtTime(660, now + 0.16);
+          osc.frequency.setValueAtTime(880, now + 0.24);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'hit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.34);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // M2: PROGRESIÓN DINÁMICA POR FASES VISUALES (CADA 500 PUNTOS)
+    // =========================================================================
+    const THEMES = [
+      {
+        name: 'FASE 1: CYBER-NEON',
+        bgTop: [20, 12, 46],
+        bgBot: [38, 18, 78],
+        ground: [0, 243, 255],
+        player: [0, 243, 255],
+        obstacle: [255, 42, 122]
+      },
+      {
+        name: 'FASE 2: CYBER-CRIMSON',
+        bgTop: [46, 10, 24],
+        bgBot: [78, 16, 38],
+        ground: [255, 190, 11],
+        player: [0, 245, 212],
+        obstacle: [255, 84, 0]
+      },
+      {
+        name: 'FASE 3: MATRIX-EMERALD',
+        bgTop: [8, 36, 26],
+        bgBot: [15, 64, 46],
+        ground: [0, 255, 135],
+        player: [96, 239, 255],
+        obstacle: [255, 0, 110]
+      },
+      {
+        name: 'FASE 4: SOLAR-OVERDRIVE',
+        bgTop: [34, 24, 8],
+        bgBot: [64, 42, 12],
+        ground: [255, 214, 10],
+        player: [255, 255, 255],
+        obstacle: [247, 37, 133]
+      }
+    ];
+
+    let activeColors = {
+      bgTop: [...THEMES[0].bgTop],
+      bgBot: [...THEMES[0].bgBot],
+      ground: [...THEMES[0].ground],
+      player: [...THEMES[0].player],
+      obstacle: [...THEMES[0].obstacle]
+    };
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpRGB(current, target, t) {
+      for (let i = 0; i < 3; i++) {
+        current[i] = lerp(current[i], target[i], t);
+      }
+    }
+
+    function rgbStr(arr, alpha = 1) {
+      return `rgba(${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}, ${alpha})`;
+    }
+
+    // =========================================================================
+    // VARIABLES DEL JUEGO Y ESTADO
+    // =========================================================================
+    const GROUND_Y = 345;
+    let state = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
+    let score = 0;
+    let highScore = Number(localStorage.getItem('cyberEscapeV2High') || 0);
+    let isNewRecord = false;
+    let speed = 400;
+    let groundOffset = 0;
+    let currentPhase = 0;
+    let phaseBannerTimer = 0;
+    let orbsCollected = 0;
+
+    const player = {
+      x: 115,
+      y: GROUND_Y - 38,
+      w: 38,
+      h: 38,
+      vy: 0,
+      gravity: 1650,
+      jumpForce: -630,
+      jumps: 0,
+      maxJumps: 2,
+      trail: []
+    };
+
+    let obstacles = [];
+    let orbs = [];
+    let particles = [];
+    let popups = [];
+    let spawnTimer = 0;
+    let nextSpawn = 1.25;
+    let orbTimer = 0;
+
+    function spawnParticles(x, y, colorStr, count = 14) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 280,
+          vy: (Math.random() - 0.5) * 280,
+          life: 0.45 + Math.random() * 0.15,
+          maxLife: 0.6,
+          size: 3 + Math.random() * 3,
+          color: colorStr
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 0.85 });
+    }
+
+    function resetGame() {
+      score = 0;
+      speed = 400;
+      currentPhase = 0;
+      phaseBannerTimer = 0;
+      orbsCollected = 0;
+      isNewRecord = false;
+      obstacles = [];
+      orbs = [];
+      particles = [];
+      popups = [];
+      spawnTimer = 0;
+      nextSpawn = 1.15;
+      orbTimer = 0.6;
+      player.y = GROUND_Y - player.h;
+      player.vy = 0;
+      player.jumps = 0;
+      player.trail = [];
+      state = 'PLAYING';
+    }
+
+    function handleJumpOrStart() {
+      if (state === 'START' || state === 'GAMEOVER') {
+        resetGame();
+        playSound('jump');
+        return;
+      }
+      if (state === 'PLAYING' && player.jumps < player.maxJumps) {
+        player.vy = player.jumpForce;
+        player.jumps++;
+        if (player.jumps === 1) {
+          playSound('jump');
+          spawnParticles(player.x + player.w / 2, player.y + player.h, rgbStr(activeColors.player), 9);
+        } else {
+          playSound('doubleJump');
+          spawnParticles(player.x + player.w / 2, player.y + player.h, '#ffffff', 16);
+          addPopup(player.x + 10, player.y - 10, '2x SALTO', '#ffffff');
+        }
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        handleJumpOrStart();
+      } else if (e.code === 'KeyM') {
+        isMuted = !isMuted;
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      // Detectar clic en botón de sonido (esquina superior derecha)
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
+      if (clickX >= canvas.width - 110 && clickX <= canvas.width - 15 && clickY >= 46 && clickY <= 72) {
+        isMuted = !isMuted;
+        return;
+      }
+      handleJumpOrStart();
+    });
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE LÓGICA (CORE LOOP)
+    // =========================================================================
+    function update(dt) {
+      // Transición suave de colores hacia el tema de la fase actual (M2)
+      const targetTheme = THEMES[currentPhase % THEMES.length];
+      const colorLerpSpeed = Math.min(1, dt * 3.5);
+      lerpRGB(activeColors.bgTop, targetTheme.bgTop, colorLerpSpeed);
+      lerpRGB(activeColors.bgBot, targetTheme.bgBot, colorLerpSpeed);
+      lerpRGB(activeColors.ground, targetTheme.ground, colorLerpSpeed);
+      lerpRGB(activeColors.player, targetTheme.player, colorLerpSpeed);
+      lerpRGB(activeColors.obstacle, targetTheme.obstacle, colorLerpSpeed);
+
+      // Actualizar partículas y textos flotantes incluso en Game Over
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 42 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      if (state !== 'PLAYING') return;
+
+      // Incremento continuo de puntaje y velocidad progresiva (400 -> 900)
+      score += dt * 20;
+      speed = Math.min(900, speed + 7 * dt);
+      groundOffset = (groundOffset + speed * dt) % 40;
+
+      // M2: Verificar cambio de fase cada 500 puntos
+      const newPhase = Math.floor(score / 500);
+      if (newPhase > currentPhase) {
+        currentPhase = newPhase;
+        phaseBannerTimer = 2.4;
+        playSound('phase');
+        spawnParticles(canvas.width / 2, 110, '#ffd166', 26);
+      }
+      if (phaseBannerTimer > 0) phaseBannerTimer -= dt;
+
+      // Físicas del jugador
+      player.vy += player.gravity * dt;
+      player.y += player.vy * dt;
+
+      // Estela visual durante el salto
+      if (player.jumps > 0) {
+        player.trail.push({ x: player.x, y: player.y, alpha: 0.45 });
+        if (player.trail.length > 7) player.trail.shift();
+      } else {
+        player.trail = [];
+      }
+
+      if (player.y >= GROUND_Y - player.h) {
+        player.y = GROUND_Y - player.h;
+        player.vy = 0;
+        player.jumps = 0;
+      }
+
+      // Generación de obstáculos
+      spawnTimer += dt;
+      if (spawnTimer >= nextSpawn) {
+        spawnTimer = 0;
+        nextSpawn = 0.85 + Math.random() * 0.95;
+        const h = 38 + Math.floor(Math.random() * 24);
+        obstacles.push({ x: canvas.width + 30, y: GROUND_Y - h, w: 28, h });
+      }
+
+      // M3: Generación de Orbes de Energía (+50 pts)
+      orbTimer += dt;
+      if (orbTimer >= 1.9) {
+        orbTimer = 0;
+        const orbY = GROUND_Y - (80 + Math.random() * 105);
+        orbs.push({ x: canvas.width + 40, y: orbY, r: 11, pulse: 0 });
+      }
+
+      // Actualizar obstáculos y detectar colisión (hitbox justa)
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i];
+        ob.x -= speed * dt;
+
+        const pad = 4;
+        if (
+          player.x + pad < ob.x + ob.w &&
+          player.x + player.w - pad > ob.x &&
+          player.y + pad < ob.y + ob.h &&
+          player.y + player.h - pad > ob.y
+        ) {
+          state = 'GAMEOVER';
+          playSound('hit');
+          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, rgbStr(activeColors.obstacle), 28);
+          const finalScore = Math.floor(score);
+          if (finalScore > highScore) {
+            highScore = finalScore;
+            isNewRecord = true;
+            localStorage.setItem('cyberEscapeV2High', highScore);
+          }
+        }
+
+        if (ob.x + ob.w < -40) {
+          obstacles.splice(i, 1);
+        }
+      }
+
+      // Actualizar Orbes recolectables
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const orb = orbs[i];
+        orb.x -= speed * dt;
+        orb.pulse += dt * 7;
+
+        const dx = (player.x + player.w / 2) - orb.x;
+        const dy = (player.y + player.h / 2) - orb.y;
+        if (Math.hypot(dx, dy) < orb.r + 22) {
+          score += 50;
+          orbsCollected++;
+          playSound('orb');
+          spawnParticles(orb.x, orb.y, '#ffd166', 18);
+          addPopup(orb.x - 15, orb.y - 12, '+50 PTS', '#ffd166');
+          orbs.splice(i, 1);
+          continue;
+        }
+
+        if (orb.x < -30) {
+          orbs.splice(i, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO VISUAL
+    // =========================================================================
+    function draw() {
+      const currentThemeObj = THEMES[currentPhase % THEMES.length];
+      const groundColor = rgbStr(activeColors.ground);
+      const playerColor = rgbStr(activeColors.player);
+      const obstacleColor = rgbStr(activeColors.obstacle);
+
+      canvas.style.borderColor = groundColor;
+
+      // Fondo degradado dinámico
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, rgbStr(activeColors.bgTop));
+      grad.addColorStop(1, rgbStr(activeColors.bgBot));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Cuadrícula sutil de fondo
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.lineWidth = 1;
+      for (let gx = -groundOffset; gx < canvas.width; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, GROUND_Y);
+        ctx.stroke();
+      }
+
+      // Suelo y líneas diagonales en movimiento
+      ctx.fillStyle = '#090914';
+      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+      ctx.save();
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = groundColor;
+      ctx.strokeStyle = groundColor;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(canvas.width, GROUND_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = rgbStr(activeColors.ground, 0.22);
+      ctx.lineWidth = 1.5;
+      for (let x = -groundOffset; x < canvas.width + 40; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, GROUND_Y);
+        ctx.lineTo(x - 26, canvas.height);
+        ctx.stroke();
+      }
+
+      // M3: Orbes de energía dorados (+50 pts)
+      orbs.forEach((orb) => {
+        ctx.save();
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#ffd166';
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.r + Math.sin(orb.pulse) * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(orb.x - 3, orb.y - 3, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Obstáculos
+      obstacles.forEach((ob) => {
+        ctx.save();
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = obstacleColor;
+        ctx.fillStyle = obstacleColor;
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.restore();
+      });
+
+      // Estela de doble salto
+      player.trail.forEach((tr, idx) => {
+        ctx.fillStyle = rgbStr(activeColors.player, (idx + 1) / (player.trail.length * 3));
+        ctx.fillRect(tr.x, tr.y, player.w, player.h);
+      });
+
+      // Jugador
+      ctx.save();
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = playerColor;
+      ctx.fillStyle = playerColor;
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      // Visor del personaje
+      ctx.fillStyle = '#090913';
+      ctx.fillRect(player.x + 22, player.y + 8, 9, 6);
+      ctx.restore();
+
+      // Partículas
+      particles.forEach((p) => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+
+      // Textos flotantes (+50 PTS / 2x SALTO)
+      popups.forEach((pop) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.fillStyle = pop.color;
+        ctx.font = 'bold 15px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      });
+
+      // =======================================================================
+      // M4: HUD REDISEÑADO CON JERARQUÍA VISUAL CLARA
+      // =======================================================================
+      // Izquierda: Puntos y Récord
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 21px Courier New';
+      ctx.fillText(`PUNTOS: ${Math.floor(score)}`, 22, 34);
+
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 14px Courier New';
+      ctx.fillText(`RÉCORD: ${highScore}  |  ORBES: ${orbsCollected}`, 22, 58);
+
+      // Centro: Indicador de Fase Actual
+      ctx.textAlign = 'center';
+      ctx.fillStyle = groundColor;
+      ctx.font = 'bold 16px Courier New';
+      ctx.fillText(currentThemeObj.name, canvas.width / 2, 34);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.font = '12px Courier New';
+      ctx.fillText(`VELOCIDAD: ${Math.round(speed)} px/s`, canvas.width / 2, 54);
+
+      // Derecha: Indicador de Doble Salto y Estado de Audio
+      ctx.textAlign = 'right';
+      const jumpsLeft = player.maxJumps - player.jumps;
+      ctx.fillStyle = jumpsLeft > 0 ? '#00ff87' : '#ff2a7a';
+      ctx.font = 'bold 15px Courier New';
+      ctx.fillText(`SALTOS: ${'●'.repeat(jumpsLeft)}${'○'.repeat(player.jumps)}`, canvas.width - 22, 34);
+
+      ctx.fillStyle = isMuted ? '#ff2a7a' : '#cbd5e1';
+      ctx.font = 'bold 13px Courier New';
+      ctx.fillText(isMuted ? '[M] AUDIO: OFF' : '[M] AUDIO: ON', canvas.width - 22, 58);
+
+      // Banner de desbloqueo de fase (M2)
+      if (phaseBannerTimer > 0 && state === 'PLAYING') {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#ffd166';
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 24px Courier New';
+        ctx.fillText(`★ ${currentThemeObj.name} DESBLOQUEADA ★`, canvas.width / 2, 120);
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // M4: PANTALLA DE INICIO (START SCREEN) CON INSTRUCCIONES VISIBLES
+      // =======================================================================
+      if (state === 'START') {
+        ctx.fillStyle = 'rgba(7, 7, 18, 0.82)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.textAlign = 'center';
+        ctx.save();
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#00f3ff';
+        ctx.fillStyle = '#00f3ff';
+        ctx.font = 'bold 40px Courier New';
+        ctx.fillText('CYBER-ESCAPE 2D', canvas.width / 2, 118);
+        ctx.restore();
+
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 15px Courier New';
+        ctx.fillText('VERSIÓN 2.0 — DEMO JUGABLE MEJORADA (UX / HCI)', canvas.width / 2, 148);
+
+        // Caja de instrucciones
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(canvas.width / 2 - 270, 170, 540, 96);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '15px Courier New';
+        ctx.fillText('• CONTROLES: [ESPACIO], [W], [FLECHA ARRIBA] o [CLIC]', canvas.width / 2, 198);
+        ctx.fillText('• MECÁNICAS: Doble salto aéreo + Orbes dorados (+50 pts)', canvas.width / 2, 224);
+        ctx.fillText('• PROGRESIÓN: Nuevas fases visuales cada 500 puntos', canvas.width / 2, 250);
+
+        ctx.fillStyle = '#ff2a7a';
+        ctx.font = 'bold 21px Courier New';
+        ctx.fillText('>> PRESIONA ESPACIO O HAZ CLIC PARA INICIAR <<', canvas.width / 2, 312);
+      }
+
+      // =======================================================================
+      // PANTALLA DE COLISIÓN CON RESUMEN DE ESTADÍSTICAS
+      // =======================================================================
+      if (state === 'GAMEOVER') {
+        ctx.fillStyle = 'rgba(7, 7, 18, 0.80)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.textAlign = 'center';
+        ctx.save();
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#ff2a7a';
+        ctx.fillStyle = '#ff2a7a';
+        ctx.font = 'bold 44px Courier New';
+        ctx.fillText('COLISIÓN', canvas.width / 2, 125);
+        ctx.restore();
+
+        if (isNewRecord) {
+          ctx.fillStyle = '#00ff87';
+          ctx.font = 'bold 18px Courier New';
+          ctx.fillText('★ ¡NUEVO RÉCORD PERSONAL ALCANZADO! ★', canvas.width / 2, 158);
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 19px Courier New';
+        ctx.fillText(
+          `Puntuación Final: ${Math.floor(score)}   |   Récord: ${highScore}`,
+          canvas.width / 2,
+          196
+        );
+
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '16px Courier New';
+        ctx.fillText(
+          `Fase Alcanzada: ${currentThemeObj.name}   |   Orbes: ${orbsCollected}`,
+          canvas.width / 2,
+          228
+        );
+
+        ctx.fillStyle = '#00f3ff';
+        ctx.font = 'bold 19px Courier New';
+        ctx.fillText('Presiona ESPACIO o toque para reiniciar al instante', canvas.width / 2, 282);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
